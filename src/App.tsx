@@ -1089,6 +1089,11 @@ function CreateStory({
 
 type AuthRoute = "splash" | "welcome" | "login" | "signup"
 type EntryRoute = AuthRoute | "app"
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform?: string }>
+}
+type InstallHelpKind = "ios" | "manual"
 
 function AuthExperience({ initialRoute, onDemo }: { initialRoute: AuthRoute; onDemo: () => void }) {
   const [route, setRoute] = useState<AuthRoute>(initialRoute)
@@ -1097,11 +1102,42 @@ function AuthExperience({ initialRoute, onDemo }: { initialRoute: AuthRoute; onD
   const [password, setPassword] = useState("")
   const [confirmation, setConfirmation] = useState("")
   const [notice, setNotice] = useState("")
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const [invalidField, setInvalidField] = useState<"handle" | "email" | "password" | "confirmation" | null>(null)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [installHelp, setInstallHelp] = useState<InstallHelpKind | null>(null)
+  const [isInstalled, setIsInstalled] = useState(() => {
+    const nav = navigator as Navigator & { standalone?: boolean }
+    return window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true
+  })
+
+  useEffect(() => {
+    const displayMode = window.matchMedia("(display-mode: standalone)")
+    const syncInstalledState = () => setIsInstalled(displayMode.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    const handleInstalled = () => {
+      setIsInstalled(true)
+      setInstallPrompt(null)
+      setInstallHelp(null)
+    }
+
+    displayMode.addEventListener("change", syncInstalledState)
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall)
+    window.addEventListener("appinstalled", handleInstalled)
+    return () => {
+      displayMode.removeEventListener("change", syncInstalledState)
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall)
+      window.removeEventListener("appinstalled", handleInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     if (route !== "splash") return
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timer = window.setTimeout(() => setRoute("welcome"), reduced ? 40 : 1050)
+    const timer = window.setTimeout(() => setRoute("welcome"), reduced ? 40 : 1400)
     return () => window.clearTimeout(timer)
   }, [route])
 
@@ -1112,52 +1148,82 @@ function AuthExperience({ initialRoute, onDemo }: { initialRoute: AuthRoute; onD
     setPassword("")
     setConfirmation("")
     setRoute(next)
+    setPasswordVisible(false)
+    setInvalidField(null)
+  }
+
+  async function handleInstall() {
+    if (!installPrompt) {
+      const nav = navigator as Navigator & { userAgent: string; platform: string; maxTouchPoints: number }
+      const isAppleMobile = /iPhone|iPad|iPod/i.test(nav.userAgent) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1)
+      setInstallHelp(isAppleMobile ? "ios" : "manual")
+      return
+    }
+
+    try {
+      await installPrompt.prompt()
+      await installPrompt.userChoice
+      setInstallPrompt(null)
+    } catch {
+      setInstallPrompt(null)
+      setInstallHelp("manual")
+    }
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice("")
     if (route === "signup" && handle.trim().length < 3) {
+      setInvalidField("handle")
       setNotice("Choisissez un pseudo d'au moins 3 caract\u00e8res.")
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setInvalidField("email")
       setNotice("Saisissez une adresse e-mail valide.")
       return
     }
     if (password.length < 8) {
+      setInvalidField("password")
       setNotice("Le mot de passe doit contenir au moins 8 caract\u00e8res.")
       return
     }
     if (route === "signup" && password !== confirmation) {
+      setInvalidField("confirmation")
       setNotice("Les deux mots de passe ne correspondent pas.")
       return
     }
+    setInvalidField(null)
     setNotice("Service de compte indisponible : aucune inscription ou connexion n\u2019a \u00e9t\u00e9 effectu\u00e9e. Vos informations ne sont pas enregistr\u00e9es.")
   }
 
   if (route === "splash") return (
     <main className="entry-screen splash-screen" aria-label="Démarrage de SenGaming">
-      <div className="splash-orbit" aria-hidden="true" />
-      <img src="/sengaming-logo.png" alt="SenGaming" />
-      <span>SENGAMING</span>
+      <img className="splash-full-logo" src="/sengaming-full-logo.png" alt="SenGaming" />
     </main>
   )
 
   if (route === "welcome") return (
     <main className="entry-screen welcome-screen">
       <div className="welcome-glow" aria-hidden="true" />
-      <div className="welcome-brand"><img src="/sengaming-logo.png" alt="" /><strong>SENGAMING</strong></div>
+      <div className="welcome-brand"><img src="/sengaming-full-logo.png" alt="SenGaming" /></div>
       <section className="welcome-card">
         <span className="entry-eyebrow">TON ESPACE GAMING</span>
         <h1>Le jeu est meilleur <em>ensemble.</em></h1>
-        <p>D&eacute;couvre des jeux, rencontre des joueurs et trouve ta prochaine squad.</p>
+        <p>D&eacute;couvre des jeux, rencontre d’autres joueurs et lance ta prochaine partie.</p>
         <div className="welcome-actions">
           <button className="entry-primary" onClick={() => openForm("signup")}>Cr&eacute;er un compte</button>
           <button className="entry-secondary" onClick={() => openForm("login")}>Se connecter</button>
           <button className="entry-demo-link" onClick={onDemo}>Continuer en mode d&eacute;monstration</button>
+          {!isInstalled && <button className="entry-install-button" onClick={() => void handleInstall()}><span aria-hidden="true">↓</span> Installer SenGaming</button>}
         </div>
-        <small className="entry-service-note">Inscription et connexion r&eacute;elles indisponibles : aucun service de compte n&rsquo;est connect&eacute;.</small>
+        {isInstalled && <small className="entry-installed-note" role="status">SenGaming est installé sur cet appareil.</small>}
+        {installHelp && <div className="install-help" role="region" aria-label="Instructions d’installation">
+          <button className="install-help-close" aria-label="Fermer les instructions" onClick={() => setInstallHelp(null)}>×</button>
+          <strong>{installHelp === "ios" ? "Ajouter SenGaming sur iPhone ou iPad" : "Ajouter SenGaming à l’écran d’accueil"}</strong>
+          <p>{installHelp === "ios" ? <>Ouvre cette page dans Safari, touche <b>Partager</b>, puis choisis <b>Sur l’écran d’accueil</b>.</> : <>Dans le menu du navigateur (⋮ ou <b>Partager</b>), choisis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>. L’installation dépend des options offertes par ton navigateur.</>}</p>
+        </div>}
+        <small className="entry-service-note">Acc&egrave;s au compte bient&ocirc;t disponible. Explore l’application en mode d&eacute;mo.</small>
       </section>
       <span className="welcome-index" aria-hidden="true">SNGM / 221</span>
     </main>
@@ -1166,18 +1232,19 @@ function AuthExperience({ initialRoute, onDemo }: { initialRoute: AuthRoute; onD
   const signup = route === "signup"
   return (
     <main className="entry-screen auth-screen">
-      <div className="auth-brand"><img src="/sengaming-logo.png" alt="" /><strong>SENGAMING</strong><span>APER&Ccedil;U LOCAL</span></div>
+      <div className="auth-brand"><img src="/sengaming-full-logo.png" alt="SenGaming" /><span>APER&Ccedil;U LOCAL</span></div>
       <section className="auth-card">
         <button className="auth-back" onClick={() => { setNotice(""); setRoute("welcome") }}><span aria-hidden="true">&larr;</span> Retour</button>
         <span className="entry-eyebrow">{signup ? "NOUVEAU JOUEUR" : "BON RETOUR"}</span>
-        <h1>{signup ? "Cr&eacute;er un compte" : "Se connecter"}</h1>
+        <h1>{signup ? "Cr&eacute;e ton compte" : "Bon retour"}</h1>
         <p className="auth-intro">{signup ? "Pr&eacute;pare ton profil SenGaming." : "Retrouve ton espace de jeu."}</p>
         <form onSubmit={submit} noValidate>
-          {signup && <label>Pseudonyme<input autoComplete="nickname" maxLength={24} onChange={(event) => setHandle(event.target.value)} value={handle} placeholder="Ton pseudo" /></label>}
-          <label>Adresse e-mail<input autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} type="email" value={email} placeholder="joueur@exemple.com" /></label>
-          <label>Mot de passe<input autoComplete={signup ? "new-password" : "current-password"} onChange={(event) => setPassword(event.target.value)} type="password" value={password} placeholder="8 caract&egrave;res minimum" /></label>
-          {signup && <label>Confirmer le mot de passe<input autoComplete="new-password" onChange={(event) => setConfirmation(event.target.value)} type="password" value={confirmation} placeholder="R&eacute;p&egrave;te ton mot de passe" /></label>}
-          {!signup && <button className="auth-recovery" type="button" onClick={() => setNotice("La recuperation de compte necessite un service d'authentification, absent de cette version.")}>Mot de passe oubli&eacute; ?</button>}
+          {signup && <label className={invalidField === "handle" ? "has-error" : ""}>Pseudonyme<input aria-invalid={invalidField === "handle"} autoComplete="nickname" maxLength={24} onChange={(event) => { setHandle(event.target.value); setNotice(""); setInvalidField(null) }} value={handle} placeholder="Ton pseudo" /></label>}
+          <label className={invalidField === "email" ? "has-error" : ""}>Adresse e-mail<input aria-invalid={invalidField === "email"} autoComplete="email" inputMode="email" onChange={(event) => { setEmail(event.target.value); setNotice(""); setInvalidField(null) }} type="email" value={email} placeholder="joueur@exemple.com" /></label>
+          <label className={invalidField === "password" ? "has-error" : ""}>Mot de passe<input aria-invalid={invalidField === "password"} autoComplete={signup ? "new-password" : "current-password"} onChange={(event) => { setPassword(event.target.value); setNotice(""); setInvalidField(null) }} type={passwordVisible ? "text" : "password"} value={password} placeholder="8 caract&egrave;res minimum" /></label>
+          {signup && <label className={invalidField === "confirmation" ? "has-error" : ""}>Confirmer le mot de passe<input aria-invalid={invalidField === "confirmation"} autoComplete="new-password" onChange={(event) => { setConfirmation(event.target.value); setNotice(""); setInvalidField(null) }} type={passwordVisible ? "text" : "password"} value={confirmation} placeholder="R&eacute;p&egrave;te ton mot de passe" /></label>}
+          <button className="auth-password-toggle" type="button" aria-pressed={passwordVisible} onClick={() => setPasswordVisible((visible) => !visible)}>{passwordVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}</button>
+          {!signup && <button className="auth-recovery" type="button" onClick={() => setNotice("La récupération du compte nécessite un service d’authentification, absent de cette version.")}>Mot de passe oubli&eacute; ?</button>}
           {notice && <p className="auth-notice" role="alert">{notice}</p>}
           <button className="entry-primary auth-submit" type="submit">{signup ? "Continuer" : "Se connecter"}</button>
         </form>

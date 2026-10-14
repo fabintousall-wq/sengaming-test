@@ -1,5 +1,10 @@
 {
-  "description": "Connect and engage with gamers across Senegal and Africa through a sleek mobile platform featuring player profiles, communities, and 24-hour stories.",
+  "title": "SenGaming",
+  "description": "Découvre des jeux, rencontre des joueurs et joue ensemble avec SenGaming.",
+  "language": "fr",
+  "icons": {
+    "icon": "/icons/sengaming-192.png"
+  },
   "robots": {
     "index": false
   },
