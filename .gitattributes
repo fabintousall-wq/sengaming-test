@@ -147,3 +147,4 @@
 
 # Keep SenGaming logo as a regular Git file
 public/sengaming-logo.png -filter -diff -merge -text
+public/sengaming-full-logo.png -filter -diff -merge -text
