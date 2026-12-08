@@ -1,20 +1,31 @@
 # SenGaming — prototype d'expérience communautaire gaming
 
-SenGaming est un prototype d'application web qui explore une expérience communautaire pensée pour les joueurs : découvrir des contenus et des joueurs, échanger, accéder à des espaces communautaires et consulter son profil.
+**Projet personnel en conception : plateforme gaming et eSport pensée pour l'écosystème des joueurs au Sénégal.**
 
-> **Statut : prototype front-end en cours.** Le dépôt est privé et n'est pas encore présenté comme un service de production. L'authentification est une démonstration locale : aucun compte réel n'est créé et les interactions de démonstration ne sont pas synchronisées avec un serveur.
+Ce dépôt contient un prototype front-end qui illustre plusieurs parcours d'une expérience communautaire gaming : découverte de joueurs et de communautés, stories, échanges, espaces de discussion et profil.
 
-## Parcours et espaces explorés
+> **Statut : prototype de démonstration.** Ce dépôt ne représente pas un service de production. Les profils, communautés, messages et interactions visibles sont des données locales de démonstration. Aucune inscription réelle ni synchronisation serveur n'est activée dans cette version.
 
-- **Accueil** : point d'entrée vers l'expérience communautaire.
-- **Découverte** : exploration de contenus et de profils.
-- **Espace gaming** : accès aux contenus et activités liés au jeu.
-- **Communauté et messagerie** : interfaces de discussion et d'échange.
-- **Stories** : création, prévisualisation et consultation de publications éphémères dans le prototype.
-- **Profil** : aperçu des informations utilisateur et des préférences d'affichage.
+## Présentation du projet
+
+Le concept vise à faciliter la découverte de joueurs, les échanges entre communautés et la participation à la vie gaming et eSport.
+
+### Parcours présentés dans le prototype
+
+- **Accueil** : entrée dans l'espace communautaire.
+- **Découverte** : exploration de profils, jeux et communautés.
+- **Stories** : création, prévisualisation et consultation de publications éphémères. Le format de stories de 24 heures appartient au concept produit ; l'expiration et la synchronisation serveur ne sont pas implémentées dans ce prototype local.
+- **Communautés et messagerie** : aperçu de salons, messages et discussions.
+- **Profil** : aperçu des informations utilisateur et préférences.
 - **Préférences** : thème clair ou sombre.
 
-## Technologies
+## Contribution au projet
+
+Le cadrage du projet porte sur la réflexion autour du concept, la définition des fonctionnalités, le cahier des charges fonctionnel, les parcours utilisateurs, la conception UX/UI et l'identité visuelle.
+
+Le code de ce dépôt sert de prototype d'interface pour illustrer une partie de ces parcours.
+
+## Technologies du prototype
 
 - React 19
 - TypeScript
@@ -39,9 +50,12 @@ npm run preview
 
 ## Limites actuelles
 
-- Les formulaires de connexion et d'inscription sont des écrans de démonstration ; aucun service d'authentification n'est connecté dans cette version.
-- Les publications et interactions de démonstration sont gérées localement sur l'appareil.
-- Les échanges ne constituent pas encore une messagerie temps réel connectée à un backend.
-- Les contenus et profils préchargés servent à illustrer l'expérience.
+- Les formulaires d'inscription et de connexion sont des écrans de démonstration : aucun compte réel n'est créé.
+- Les profils, stories, communautés, messages et actions de suivi sont simulés et gérés localement.
+- La messagerie temps réel, la persistance des données et la synchronisation entre utilisateurs nécessitent encore un backend.
+- Le système d'expiration automatique des stories doit être relié à une gestion serveur avant toute utilisation réelle.
+- Les photos et contenus affichés servent à illustrer l'interface ; ils ne représentent pas des utilisateurs ou communautés réels.
 
-Avant toute ouverture publique ou mise en production, il faudra vérifier les droits sur les médias utilisés, définir les règles de confidentialité et connecter les services backend nécessaires.
+## Avant une mise en production
+
+Prévoir une authentification réelle, un backend, des règles de confidentialité et de modération, une gestion sécurisée des médias et une vérification des droits d'utilisation de toutes les ressources visuelles.
